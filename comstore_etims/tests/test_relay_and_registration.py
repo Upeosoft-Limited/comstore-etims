@@ -76,7 +76,8 @@ class TestRegistration(IntegrationTestCase):
 		self.assertEqual(plu["tax_type"], "C")
 		self.assertEqual(plu["type_code"], "02")
 		self.assertEqual(plu["change_qty"], "1000000")
-		self.assertEqual(plu["barcode"], plu["plu_no"])
+		# No barcode: the PLU number, in the 13-digit form the device stores it in.
+		self.assertEqual(plu["barcode"], plu["plu_no"].zfill(13))
 		self.assertTrue(int(plu["plu_no"]) > 0)
 
 		RequestQueue.claim(request)

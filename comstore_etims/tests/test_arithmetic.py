@@ -64,8 +64,15 @@ class TestDeviceNames(unittest.TestCase):
 		self.assertEqual(len(device_name("x" * 80)), 50)
 
 	def test_barcode_falls_back_to_plu_number(self):
-		self.assertEqual(device_barcode("", 17), "17")
-		self.assertEqual(device_barcode(" 6161 ", 17), "6161")
+		# The FC4 stores a short numeric barcode zero-padded to 13 (PLU "1" was kept as
+		# "0000000000001" on a live device), and a sale line sent with "1" is refused E337.
+		self.assertEqual(device_barcode("", 17), "0000000000017")
+		self.assertEqual(device_barcode(" 6161 ", 17), "0000000006161")
+
+	def test_full_and_lettered_barcodes_are_sent_as_they_are(self):
+		self.assertEqual(device_barcode("6161234567890", 1), "6161234567890")
+		self.assertEqual(device_barcode("16161234567890", 1), "16161234567890")
+		self.assertEqual(device_barcode("SKU-12", 1), "SKU-12")
 
 
 class TestCodes(unittest.TestCase):
