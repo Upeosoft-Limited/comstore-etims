@@ -19,9 +19,17 @@ def device_name(item_name: str) -> str:
 	return " ".join(cleaned.split())[:MAX_NAME].strip()
 
 
+BARCODE_DIGITS = 13
+
+
 def device_barcode(barcode: str | None, plu_no: int | str) -> str:
-	"""The item's barcode, or its PLU number when it has none (as the device asks)."""
-	return (barcode or "").strip() or str(plu_no)
+	"""The item's barcode, or its PLU number when it has none (as the device asks).
+
+	The FC4 keeps a numeric barcode shorter than 13 digits zero-padded to 13 and
+	matches sale lines against that stored form, so send it padded every time.
+	"""
+	code = (barcode or "").strip() or str(plu_no)
+	return code.zfill(BARCODE_DIGITS) if code.isdigit() else code
 
 
 def ascii_text(value: str | None, limit: int | None = None) -> str:
