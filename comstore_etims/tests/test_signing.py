@@ -94,6 +94,21 @@ class TestSigningFlow(SigningCase):
 		self.assertEqual(row.comstore_receipt_signature, "TEST-RCPT-SIGN-0001")
 		self.assertEqual(frappe.db.get_value("Comstore Request", request.name, "status"), codes.DONE)
 
+	def test_a_long_signature_from_the_device_is_kept_whole(self):
+		# A live FC4 answered with a receipt signature longer than a Data field holds,
+		# and the whole recording rolled back: the invoice was signed but stayed Queued.
+		inv = fx.invoice([(self.exempt, 1, 50)])
+		request = InvoiceSigner(inv.name).sign()
+		reply = fx.signed_reply(inv.name)
+		reply.body["Receipt Signature"] = "S" * 600
+		reply.body["internal-data"] = "I" * 600
+		send_direct(request.name, client=fx.FakeClient(reply))
+
+		row = frappe.db.get_value("Sales Invoice", inv.name,
+								  ["comstore_status", "comstore_receipt_signature", "comstore_internal_data"], as_dict=True)
+		self.assertEqual(row.comstore_status, "Signed")
+		self.assertEqual((len(row.comstore_receipt_signature), len(row.comstore_internal_data)), (600, 600))
+
 	def test_an_invoice_is_signed_once(self):
 		inv = fx.invoice([(self.exempt, 1, 50)])
 		first = InvoiceSigner(inv.name).sign()
