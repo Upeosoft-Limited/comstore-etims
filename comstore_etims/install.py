@@ -32,8 +32,10 @@ SALES_INVOICE = [
 	_signed_field("comstore_scu_id", "SCU ID", insert_after="comstore_cu_invoice_no"),
 	_signed_field("comstore_signed_on", "Signed On", "Datetime", insert_after="comstore_scu_id"),
 	dict(fieldname="comstore_column", fieldtype="Column Break", insert_after="comstore_signed_on"),
-	_signed_field("comstore_internal_data", "Internal Data", insert_after="comstore_column"),
-	_signed_field("comstore_receipt_signature", "Receipt Signature", insert_after="comstore_internal_data"),
+	# The device's internal data and signature run past a Data field's 140 characters.
+	_signed_field("comstore_internal_data", "Internal Data", "Small Text", insert_after="comstore_column"),
+	_signed_field("comstore_receipt_signature", "Receipt Signature", "Small Text",
+				  insert_after="comstore_internal_data"),
 	_signed_field("comstore_signature_link", "eTIMS Link", "Small Text", insert_after="comstore_receipt_signature"),
 	_signed_field("comstore_transmit_status", "Transmit Status", "Small Text", insert_after="comstore_signature_link"),
 	_signed_field("comstore_error", "eTIMS Error", "Small Text", insert_after="comstore_transmit_status"),
