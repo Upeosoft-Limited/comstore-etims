@@ -26,7 +26,7 @@ SALES_INVOICE = [
 	dict(fieldname="comstore_refund_reason", label="eTIMS Refund Reason", fieldtype="Select",
 		 options=REFUND_OPTIONS, depends_on="is_return", insert_after="comstore_section", no_copy=1,
 		 print_hide=1, description="Sent with a credit note. Defaults to the reason in Comstore Settings."),
-	_signed_field("comstore_status", "eTIMS Status", "Select", options="\nQueued\nSigned\nFailed",
+	_signed_field("comstore_status", "eTIMS Status", "Select", options="\nQueued\nSigned\nFailed\nNot Sent",
 				  insert_after="comstore_refund_reason", in_standard_filter=1),
 	_signed_field("comstore_cu_invoice_no", "CU Invoice No", insert_after="comstore_status"),
 	_signed_field("comstore_scu_id", "SCU ID", insert_after="comstore_cu_invoice_no"),

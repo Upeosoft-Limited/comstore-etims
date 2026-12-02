@@ -55,7 +55,7 @@ def device() -> "frappe.Document":
 def settings(**values):
 	give_shop_pin()
 	doc = frappe.get_single("Comstore Settings")
-	doc.update({"enabled": 1, "test_mode": 1, "sign_on_submit": 0, "default_device": device().name,
+	doc.update({"enabled": 1, "test_mode": 1, "sign_on_submit": 0, "send_taxed_only": 0, "default_device": device().name,
 				"default_tax_type": "B-16.00%", "zero_rate_tax_type": "A-Exempt", **values})
 	doc.save(ignore_permissions=True)
 	return doc

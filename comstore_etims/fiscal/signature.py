@@ -8,6 +8,7 @@ from comstore_etims.fiscal.outcome import Outcome
 SIGNED = "Signed"
 FAILED = "Failed"
 QUEUED = "Queued"
+NOT_SENT = "Not Sent"
 
 
 class SignatureRecorder:
@@ -27,6 +28,9 @@ class SignatureRecorder:
 
 	def failed(self, message: str) -> None:
 		self._set({"comstore_status": FAILED, "comstore_error": message[:1000]})
+
+	def not_sent(self, message: str) -> None:
+		self._set({"comstore_status": NOT_SENT, "comstore_error": message[:1000]})
 
 	@staticmethod
 	def _already_signed(outcome: Outcome) -> bool:
