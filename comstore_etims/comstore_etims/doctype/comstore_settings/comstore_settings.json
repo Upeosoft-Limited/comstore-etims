@@ -7,6 +7,7 @@
   "enabled",
   "test_mode",
   "sign_on_submit",
+  "send_taxed_only",
   "default_device",
   "retry_limit",
   "tax_section",
@@ -39,6 +40,14 @@
    "fieldname": "sign_on_submit",
    "fieldtype": "Check",
    "label": "Sign Invoices on Submit"
+  },
+  {
+   "default": "0",
+   "depends_on": "sign_on_submit",
+   "description": "Invoices with no VAT on them are not sent to KRA and show eTIMS status Not Sent. They can still be sent by hand from the invoice.",
+   "fieldname": "send_taxed_only",
+   "fieldtype": "Check",
+   "label": "Send Only Invoices That Carry VAT"
   },
   {
    "fieldname": "default_device",
@@ -119,7 +128,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-10-22 18:00:00.000000",
+ "modified": "2026-12-02 12:30:00.000000",
  "modified_by": "Administrator",
  "module": "Comstore eTIMS",
  "name": "Comstore Settings",

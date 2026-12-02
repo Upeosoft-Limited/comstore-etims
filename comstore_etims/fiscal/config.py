@@ -26,6 +26,10 @@ class ComstoreConfig:
 		return bool(self._doc.sign_on_submit)
 
 	@property
+	def send_taxed_only(self) -> bool:
+		return bool(self._doc.get("send_taxed_only"))
+
+	@property
 	def default_device(self) -> str | None:
 		return self._doc.default_device
 

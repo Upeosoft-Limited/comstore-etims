@@ -197,3 +197,60 @@ class TestSubmitHook(SigningCase):
 		enqueue.assert_called_once()
 		self.assertEqual(enqueue.call_args.kwargs["invoice_name"], inv.name)
 		self.assertTrue(enqueue.call_args.kwargs["enqueue_after_commit"])
+
+
+class TestSendTaxedOnly(SigningCase):
+	"""Send Only Invoices That Carry VAT: a no-VAT sale never reaches the device."""
+
+	def submit(self, lines, vat_rate=None, **extra):
+		"""Submit with the setting on; vat_rate adds a VAT row at that rate."""
+		inv = fx.invoice(lines, submit=False, **extra)
+		if vat_rate is not None:
+			inv.append("taxes", {"charge_type": "On Net Total", "account_head": self.vat, "rate": vat_rate,
+								 "description": f"VAT {vat_rate}%"})
+			inv.save(ignore_permissions=True)
+		fx.settings(sign_on_submit=1, send_taxed_only=1)
+		try:
+			with patch("comstore_etims.events.frappe.enqueue") as enqueue:
+				inv.submit()
+		finally:
+			fx.settings()
+		return inv, enqueue
+
+	def status(self, inv):
+		return frappe.db.get_value("Sales Invoice", inv.name, ["comstore_status", "comstore_error"])
+
+	def test_an_invoice_with_no_vat_is_not_sent(self):
+		inv, enqueue = self.submit([(self.vatable, 1, 100)])
+		enqueue.assert_not_called()
+		status, reason = self.status(inv)
+		self.assertEqual(status, "Not Sent")
+		self.assertIn("no VAT", reason)
+
+	def test_a_vat_row_at_zero_percent_is_no_vat(self):
+		"""The till posts a No VAT sale with its VAT row at 0%: still nothing to send."""
+		inv, enqueue = self.submit([(self.vatable, 1, 100)], vat_rate=0)
+		enqueue.assert_not_called()
+		self.assertEqual(self.status(inv)[0], "Not Sent")
+
+	def test_an_invoice_charged_16_percent_is_sent(self):
+		inv, enqueue = self.submit([(self.vatable, 1, 100)], vat_rate=16)
+		enqueue.assert_called_once()
+		self.assertEqual(enqueue.call_args.kwargs["invoice_name"], inv.name)
+		self.assertFalse(self.status(inv)[0])
+
+	def test_a_credit_note_with_vat_is_sent(self):
+		original = fx.invoice([(self.vatable, 1, 100)], taxes=self.vat)
+		_, enqueue = self.submit([(self.vatable, -1, 100)], vat_rate=16, is_return=1,
+								 return_against=original.name)
+		enqueue.assert_called_once()
+
+	def test_off_by_default_every_invoice_is_sent(self):
+		self.assertFalse(ComstoreConfig(fx.settings()).send_taxed_only)
+		fx.settings(sign_on_submit=1)
+		try:
+			with patch("comstore_etims.events.frappe.enqueue") as enqueue:
+				fx.invoice([(self.vatable, 1, 100)])
+		finally:
+			fx.settings()
+		enqueue.assert_called_once()
