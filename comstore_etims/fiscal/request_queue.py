@@ -16,8 +16,12 @@ class RequestQueue:
 	"""The one way a call to the device is made and recorded."""
 
 	@staticmethod
-	def submit(operation: Operation, is_test: bool = False):
-		"""Record the call, then hand it to the device's transport."""
+	def submit(operation: Operation, is_test: bool = False, now: bool = False, client=None):
+		"""Record the call, then hand it to the device's transport.
+
+		``now`` sends it before returning where the transport can (Direct); a relay
+		still only queues it. ``client`` stands in for the device API in tests.
+		"""
 		from comstore_etims.fiscal.transport import transport_for
 
 		body = operation.body()
@@ -33,7 +37,7 @@ class RequestQueue:
 			"reference_name": operation.reference_name,
 			"is_test": 1 if is_test else 0,
 		}).insert(ignore_permissions=True)
-		transport_for(operation.device).dispatch(request)
+		transport_for(operation.device).dispatch(request, now=now, client=client)
 		return request
 
 	@staticmethod

@@ -19,7 +19,12 @@ RELAY = "Relay"
 
 
 class DirectTransport:
-	def dispatch(self, request) -> None:
+	def dispatch(self, request, now: bool = False, client: ComstoreClient | None = None) -> None:
+		if now:
+			# Sent here and now, for a call whose answer the next step needs: items
+			# registered before the sale that sells them is signed.
+			send_direct(request.name, client=client)
+			return
 		# After commit: the job must find the request, and a rolled-back sale must
 		# never be signed.
 		frappe.enqueue(
@@ -31,8 +36,9 @@ class DirectTransport:
 
 
 class RelayTransport:
-	def dispatch(self, request) -> None:
-		"""Nothing to do: the agent pulls Queued requests for its device."""
+	def dispatch(self, request, now: bool = False, client: ComstoreClient | None = None) -> None:
+		"""Nothing to do: the agent pulls Queued requests for its device, oldest first,
+		so a request queued earlier is always sent earlier."""
 
 
 TRANSPORTS = {DIRECT: DirectTransport, RELAY: RelayTransport}

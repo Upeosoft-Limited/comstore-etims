@@ -5,6 +5,7 @@ from frappe import _
 
 from comstore_etims.fiscal import codes
 from comstore_etims.fiscal.config import ComstoreConfig
+from comstore_etims.fiscal.item_registration import ItemRegistration
 from comstore_etims.fiscal.operations import SignInvoice
 from comstore_etims.fiscal.request_queue import REQUEST, RequestQueue
 from comstore_etims.fiscal.signature import SIGNED, SignatureRecorder
@@ -24,10 +25,11 @@ def device_for(company: str, config: ComstoreConfig):
 class InvoiceSigner:
 	"""Queues one invoice for signing, once. Says in words why it could not."""
 
-	def __init__(self, invoice_name: str, config: ComstoreConfig | None = None):
+	def __init__(self, invoice_name: str, config: ComstoreConfig | None = None, client=None):
 		self.invoice = frappe.get_doc("Sales Invoice", invoice_name)
 		self.config = config or ComstoreConfig()
 		self.recorder = SignatureRecorder(invoice_name)
+		self.client = client
 
 	def sign(self):
 		if self.invoice.docstatus != 1:
@@ -39,6 +41,10 @@ class InvoiceSigner:
 		device = device_for(self.invoice.company, self.config)
 		if not device:
 			self.recorder.failed(_("No enabled Comstore Device for company {0}.").format(self.invoice.company))
+			return None
+		problem = ItemRegistration(device, self.config, self.client).register_for(self.invoice)
+		if problem:
+			self.recorder.failed(problem)
 			return None
 		try:
 			request = RequestQueue.submit(SignInvoice(device, self.invoice, self.config), self.config.test_mode)
