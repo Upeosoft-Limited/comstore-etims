@@ -60,6 +60,9 @@ bench --site your.site install-app comstore_etims
    device before it can be sold.
 5. Submit a Sales Invoice and check its *eTIMS* section.
 
+Another app can be told when an invoice fails to sign: name a method in its
+`hooks.py` as `comstore_invoice_failed`. It is called with `invoice` and `error`.
+
 ### Tax categories
 
 | Type | Rate | |

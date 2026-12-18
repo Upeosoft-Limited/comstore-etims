@@ -10,6 +10,7 @@ from comstore_etims.fiscal import codes
 from comstore_etims.fiscal.config import ComstoreConfig
 from comstore_etims.fiscal.invoice_payload import InvoicePayload
 from comstore_etims.fiscal.outcome import Outcome
+from comstore_etims.fiscal.signature import SignatureRecorder
 from comstore_etims.fiscal.signer import InvoiceSigner
 from comstore_etims.fiscal.transport import send_direct
 from comstore_etims.tasks import requeue_stale, retry_failed_signing
@@ -155,6 +156,23 @@ class TestSigningFlow(SigningCase):
 			self.assertIn("KRA PIN", row.comstore_error)
 		finally:
 			fx.give_shop_pin()
+
+	def test_a_failure_is_announced_to_listeners_and_a_broken_one_changes_nothing(self):
+		inv = fx.invoice([(self.exempt, 1, 50)])
+		heard = []
+		listeners = {"ok": lambda invoice, error: heard.append((invoice, error)), "broken": lambda **_: 1 / 0}
+		recorder = SignatureRecorder(inv.name)
+		# Recorded first, so only the announcement runs with the framework stood in for.
+		with patch.object(recorder, "_announce_failure") as announced:
+			recorder.failed("NO FIND PLU DATA")
+		announced.assert_called_once_with("NO FIND PLU DATA")
+		with patch("comstore_etims.fiscal.signature.frappe.get_hooks", return_value=["broken", "ok"]), \
+				patch("comstore_etims.fiscal.signature.frappe.get_attr", side_effect=listeners.get), \
+				patch("comstore_etims.fiscal.signature.frappe.log_error") as logged:
+			recorder._announce_failure("NO FIND PLU DATA")
+		self.assertEqual(heard, [(inv.name, "NO FIND PLU DATA")])
+		logged.assert_called_once()
+		self.assertEqual(frappe.db.get_value("Sales Invoice", inv.name, "comstore_status"), "Failed")
 
 	def test_a_return_is_a_credit_note_against_the_original(self):
 		original = fx.invoice([(self.exempt, 2, 50)])
