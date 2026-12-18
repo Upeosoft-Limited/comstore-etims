@@ -28,9 +28,22 @@ class SignatureRecorder:
 
 	def failed(self, message: str) -> None:
 		self._set({"comstore_status": FAILED, "comstore_error": message[:1000]})
+		self._announce_failure(message[:1000])
 
 	def not_sent(self, message: str) -> None:
 		self._set({"comstore_status": NOT_SENT, "comstore_error": message[:1000]})
+
+	def _announce_failure(self, message: str) -> None:
+		"""Tell whoever listens (hook ``comstore_invoice_failed``: invoice, error).
+
+		Called again when a retry fails. A listener that breaks is logged and left:
+		it must not undo what was just recorded on the invoice.
+		"""
+		for method in frappe.get_hooks("comstore_invoice_failed"):
+			try:
+				frappe.get_attr(method)(invoice=self.invoice_name, error=message)
+			except Exception:
+				frappe.log_error(title="eTIMS failure listener failed", message=frappe.get_traceback())
 
 	@staticmethod
 	def _already_signed(outcome: Outcome) -> bool:
